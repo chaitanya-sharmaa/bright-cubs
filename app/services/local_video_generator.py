@@ -151,6 +151,7 @@ def render_local_gpu_scene_clip(
             "-map", "0:v:0",
             "-map", "1:a:0",
             "-vf", vf,
+            "-af", f"apad=whole_dur={dur:.2f}",
             "-c:v", "libx264",
             "-preset", "veryfast",
             "-crf", "21",

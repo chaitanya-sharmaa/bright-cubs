@@ -200,6 +200,49 @@ def generate_scene_image(
     return create_storybook_fallback_image(prompt, out_path, accent_hex=accent_hex)
 
 
+def _draw_pill_badge(
+    draw: ImageDraw.ImageDraw,
+    x0: int | None,
+    y0: int,
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    fill: tuple[int, int, int],
+    text_fill: tuple[int, int, int] = (255, 255, 255),
+    pad_x: int = 32,
+    pad_y: int = 16,
+    radius: int = 32,
+    outline: tuple[int, int, int] | None = None,
+    outline_width: int = 0,
+    center_in_width: int | None = None,
+    align_right_x: int | None = None,
+) -> tuple[int, int, int, int]:
+    """Draw a rounded pill badge with pixel-centered text using full bbox bearings."""
+    bb = draw.textbbox((0, 0), text, font=font)
+    tw = bb[2] - bb[0]
+    th = bb[3] - bb[1]
+    bw = tw + pad_x * 2
+    bh = th + pad_y * 2
+
+    if center_in_width is not None:
+        rx0 = (center_in_width - bw) // 2
+    elif align_right_x is not None:
+        rx0 = align_right_x - bw
+    else:
+        rx0 = x0 or 0
+
+    draw.rounded_rectangle(
+        [rx0, y0, rx0 + bw, y0 + bh],
+        radius=radius,
+        fill=fill,
+        outline=outline,
+        width=outline_width,
+    )
+    tx = rx0 + (bw - tw) // 2 - bb[0]
+    ty = y0 + (bh - th) // 2 - bb[1]
+    draw.text((tx, ty), text, font=font, fill=text_fill)
+    return rx0, y0, bw, bh
+
+
 def create_title_card(
     badge: str,
     title: str,
@@ -243,35 +286,48 @@ def create_title_card(
         width=14,
     )
 
-    # Badge pill
-    badge_font = _load_font(42, bold=True)
+    # Badge pill (pixel-centered)
+    badge_font = _load_font(40, bold=True)
     badge_text = badge.upper()
-    bb = draw.textbbox((0, 0), badge_text, font=badge_font)
-    bw, bh = bb[2] - bb[0] + 64, bb[3] - bb[1] + 28
-    bx0 = (w - bw) // 2
-    by0 = pad_y + 70
-    draw.rounded_rectangle([bx0, by0, bx0 + bw, by0 + bh], radius=36, fill=accent)
-    draw.text((bx0 + 32, by0 + 10), badge_text, font=badge_font, fill=(255, 255, 255))
+    _, by0, _, bh = _draw_pill_badge(
+        draw,
+        x0=None,
+        y0=pad_y + 68,
+        text=badge_text,
+        font=badge_font,
+        fill=accent,
+        text_fill=(255, 255, 255),
+        pad_x=36,
+        pad_y=18,
+        radius=38,
+        center_in_width=w,
+    )
 
-    # Title
-    title_font = _load_font(86, bold=True)
+    # Title + Subtitle vertically balanced inside plaque
+    title_font = _load_font(84, bold=True)
     lines = textwrap.wrap(title, width=24)[:3]
-    ty = by0 + bh + 60
+    sub_font = _load_font(44, bold=False)
+    sub_lines = textwrap.wrap(subtitle, width=42)[:2] if subtitle else []
+
+    title_block_h = len(lines) * 102
+    sub_block_h = (len(sub_lines) * 56 + 44) if sub_lines else 0
+    avail_top = by0 + bh + 32
+    avail_bot = h - pad_y - 44
+    content_h = title_block_h + sub_block_h
+    ty = avail_top + max(18, (avail_bot - avail_top - content_h) // 2)
+
     for line in lines:
         tb = draw.textbbox((0, 0), line, font=title_font)
         tw = tb[2] - tb[0]
-        draw.text(((w - tw) // 2, ty), line, font=title_font, fill=(45, 38, 66))
-        ty += 104
+        draw.text(((w - tw) // 2 - tb[0], ty), line, font=title_font, fill=(45, 38, 66))
+        ty += 102
 
-    # Subtitle / moral
-    if subtitle:
-        sub_font = _load_font(44, bold=False)
-        sub_lines = textwrap.wrap(subtitle, width=42)[:2]
-        sy = h - pad_y - 145
+    if sub_lines:
+        sy = ty + 32
         for line in sub_lines:
             sb = draw.textbbox((0, 0), line, font=sub_font)
             sw = sb[2] - sb[0]
-            draw.text(((w - sw) // 2, sy), line, font=sub_font, fill=(102, 92, 126))
+            draw.text(((w - sw) // 2 - sb[0], sy), line, font=sub_font, fill=(102, 92, 126))
             sy += 56
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -300,20 +356,39 @@ def create_youtube_thumbnail(
     img = Image.alpha_composite(base.convert("RGBA"), overlay).convert("RGB")
     draw = ImageDraw.Draw(img)
 
-    # Top-left duration badge
-    badge_font = _load_font(38, bold=True)
+    # Top-left duration badge (pixel-centered inside white border)
+    badge_font = _load_font(34, bold=True)
     badge_text = f"{duration_minutes} MIN STORIES & RHYMES"
-    bb = draw.textbbox((0, 0), badge_text, font=badge_font)
-    bw, bh = bb[2] - bb[0] + 48, bb[3] - bb[1] + 24
-    draw.rounded_rectangle([36, 32, 36 + bw, 32 + bh], radius=24, fill=(255, 89, 94), outline=(255, 255, 255), width=5)
-    draw.text((60, 42), badge_text, font=badge_font, fill=(255, 255, 255))
+    _draw_pill_badge(
+        draw,
+        x0=36,
+        y0=30,
+        text=badge_text,
+        font=badge_font,
+        fill=(255, 89, 94),
+        text_fill=(255, 255, 255),
+        pad_x=28,
+        pad_y=16,
+        radius=28,
+        outline=(255, 255, 255),
+        outline_width=5,
+    )
 
-    # Top-right channel pill
-    ch_font = _load_font(30, bold=True)
-    cb = draw.textbbox((0, 0), channel_name, font=ch_font)
-    cw, ch = cb[2] - cb[0] + 38, cb[3] - cb[1] + 20
-    draw.rounded_rectangle([w - cw - 36, 36, w - 36, 36 + ch], radius=20, fill=(255, 202, 58))
-    draw.text((w - cw - 17, 44), channel_name, font=ch_font, fill=(40, 30, 60))
+    # Top-right channel pill (pixel-centered)
+    ch_font = _load_font(28, bold=True)
+    _draw_pill_badge(
+        draw,
+        x0=None,
+        y0=32,
+        text=channel_name,
+        font=ch_font,
+        fill=(255, 202, 58),
+        text_fill=(40, 30, 60),
+        pad_x=24,
+        pad_y=14,
+        radius=24,
+        align_right_x=w - 36,
+    )
 
     # Big chunky title at bottom with stroke
     title_font = _load_font(74, bold=True)

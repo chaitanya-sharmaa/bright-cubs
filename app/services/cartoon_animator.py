@@ -457,6 +457,10 @@ def _draw_character(
 ) -> None:
     """Draw an adorable 2D cartoon toddler character with bounce, blink, wave, and lip-sync."""
     species = (species or "leo").lower()
+    if species == "milo":
+        species = "leo"
+    elif species == "ruby":
+        species = "lola"
     if species in ("leo", "lola", "dad", "mom"):
         _draw_human_character(draw, species, cx, base_y, t, mouth_open, phase=phase, scale=scale)
         return

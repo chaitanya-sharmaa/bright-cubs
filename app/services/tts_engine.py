@@ -52,12 +52,16 @@ Style: KidsCap,Segoe UI,58,&H00FFFFFF,&H0000FFFF,&H00281946,&H96000000,-1,0,0,0,
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines = [header]
+    prev_end = 0.0
     for start, end, text in cues:
         clean = _escape_ass(text.strip())
         if not clean:
             continue
+        adj_start = max(prev_end, start)
+        adj_end = max(adj_start + 0.15, end)
+        prev_end = adj_end
         lines.append(
-            f"Dialogue: 0,{_format_ass_time(start)},{_format_ass_time(end)},KidsCap,,0,0,0,,{clean}\n"
+            f"Dialogue: 0,{_format_ass_time(adj_start)},{_format_ass_time(adj_end)},KidsCap,,0,0,0,,{clean}\n"
         )
     out_ass.parent.mkdir(parents=True, exist_ok=True)
     out_ass.write_text("".join(lines), encoding="utf-8")

@@ -314,11 +314,11 @@ NEVER reuse or closely copy any of these past titles: {avoid_list}
 
 Return ONLY valid JSON with this exact schema:
 {{
-  "episode_title": "Catchy YouTube title (max 85 chars, e.g. 'Dad Teaches Lola to Buckle Up! | Slow English Stories for Toddlers')",
+  "episode_title": "Catchy YouTube title (max 85 chars, e.g. 'Dad Teaches Ruby to Buckle Up! | Slow English Stories for Toddlers')",
   "episode_subtitle": "Short cheerful subtitle",
   "intro_narration": "Warm, slow, clear 2-sentence welcome to {channel_name} (25-35 words)",
   "outro_narration": "Warm, slow, clear 2-sentence goodbye encouraging good habits & coming back tomorrow (25-35 words)",
-  "thumbnail_prompt": "Close-up expressive 3D Pixar-style movie still of Dad or Mom gently teaching Leo or Lola an everyday lesson from Story 1, bright saturated colors, huge adorable emotions. No text in image.",
+  "thumbnail_prompt": "Close-up expressive 3D Pixar-style movie still of Dad or Mom gently teaching Milo or Ruby an everyday lesson from Story 1, bright saturated colors, huge adorable emotions. No text in image.",
   "tags": ["10 relevant YouTube tags for slow english stories, toddler learning, kids safety lessons, nursery rhymes"],
   "segment_outlines": [
     {{
@@ -375,7 +375,7 @@ Return ONLY valid JSON with this exact schema:
 
         style_guidance = {
             "story": (
-                "Write a heartwarming, everyday toddler Slow English story featuring Leo, Lola, Mom, or Dad. "
+                "Write a heartwarming, everyday toddler Slow English story featuring Milo, Ruby, Mom, or Dad. "
                 "Use short, crystal-clear A1/A2 sentences, expressive gentle dialogue, a relatable toddler challenge "
                 "(like feeling impatient, forgetting a safety rule, or learning manners), and a warm happy resolution."
             ),
@@ -400,9 +400,9 @@ Requirements:
 - Total narration across all {num_scenes} scenes MUST be approximately {target_words} words (about {max(35, target_words // num_scenes)} words per scene).
 - Use warm, simple, clear Slow English suitable for Text-to-Speech (no stage directions like [laughs] or *smiles*, no markdown, only natural spoken words and punctuation).
 - For each scene, include:
-  - `image_prompt`: concise 35-48 word visual description putting the toddler character & action FIRST (e.g. "Adorable 3-year-old toddler girl Ruby with wavy golden hair, yellow hair clip, white cherry dress sitting in orange car seat while bearded Dad in navy polo clicks her seatbelt, bright daylight"). Never include text/letters.
+  - `image_prompt`: concise 20-30 word visual description focused ONLY on action, emotion, and setting (e.g. "Ruby sitting happily in a red car seat while Dad leans in to click her seatbelt"). Do NOT invent different hair or shirt colors (Milo has curly ginger hair/orange shirt; Ruby has wavy blonde hair/white cherry dress; Dad has brown hair/beard/navy polo; Mom has chestnut hair/cream cardigan). Never include text/letters.
   - `setting`: one of `"living_room"`, `"kitchen"`, `"park"`, `"car_ride"`, `"library"`, `"playroom"`, `"meadow"`, `"rainbow_garden"`, `"starry_night"`
-  - `characters`: array of 1 to 3 from `["leo", "lola", "dad", "mom", "bear", "bunny", "squirrel", "duck", "fox", "owl"]` (prefer `"leo"`, `"lola"`, `"dad"`, `"mom"` for family stories!)
+  - `characters`: exact list of 1 to 3 characters physically visible in this scene from `["milo", "ruby", "dad", "mom", "bear", "bunny", "squirrel", "duck", "fox", "owl"]` (include `"dad"` whenever Dad appears, never omit visible characters!)
   - `prop`: one of `"acorn"`, `"apple"`, `"heart"`, `"music_notes"`, `"sparkles"`
   - `highlight_text`: short 2-4 word toddler caption banner (e.g. `"WAIT YOUR TURN!"`, `"BUCKLE UP!"`)
 
@@ -412,7 +412,7 @@ Return ONLY valid JSON:
     {{
       "narration": "Spoken narration for this scene...",
       "setting": "living_room",
-      "characters": ["dad", "leo", "lola"],
+      "characters": ["dad", "milo", "ruby"],
       "prop": "heart",
       "highlight_text": "BE KIND!",
       "image_prompt": "Detailed 3D Pixar-style visual illustration prompt..."

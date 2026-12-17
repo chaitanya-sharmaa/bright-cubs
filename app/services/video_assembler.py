@@ -60,6 +60,7 @@ def render_title_clip(
             "-t", f"{dur:.2f}",
             "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fade=t=in:st=0:d=0.4,fade=t=out:st="
             + f"{max(0.2, dur - 0.4):.2f}:d=0.4",
+            "-af", f"apad=whole_dur={dur:.2f}",
             "-r", str(fps),
             "-c:v", "libx264",
             "-preset", "veryfast",
@@ -69,7 +70,6 @@ def render_title_clip(
             "-ar", "44100",
             "-ac", "2",
             "-b:a", "128k",
-            "-shortest",
             str(out_clip),
         ]
     else:
@@ -130,6 +130,7 @@ def render_scene_clip(
         "-i", str(audio_path),
         "-t", f"{dur:.2f}",
         "-vf", vf,
+        "-af", f"apad=whole_dur={dur:.2f}",
         "-c:v", "libx264",
         "-preset", "veryfast",
         "-crf", "23",
