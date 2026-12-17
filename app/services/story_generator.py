@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 import json
 import re
 import time
@@ -17,42 +18,53 @@ def _call_interaction_with_retry(
     model: str,
     prompt: str,
     temperature: float = 0.85,
-    retries: int = 1,
+    timeout_sec: float = 35.0,
     log: LogFn | None = None,
 ) -> str:
-    """Call Gemini Interactions API with automatic fallback across models if one hits 503/high demand."""
+    """Call Gemini Interactions API with a hard thread timeout and automatic model fallback."""
     fallback_chain = [model]
-    for alt in ("gemini-4-neon", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
+    for alt in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
         if alt not in fallback_chain:
             fallback_chain.append(alt)
 
     last_err: Exception | None = None
     for candidate in fallback_chain:
-        for attempt in range(retries + 1):
-            try:
-                gen_cfg: dict[str, Any] = {"temperature": temperature}
-                if candidate.startswith("gemini-4"):
-                    gen_cfg["thinking_level"] = "low"
-                resp = client.interactions.create(
-                    model=candidate,
-                    input=prompt,
-                    generation_config=gen_cfg,
-                )
-                text = getattr(resp, "output_text", None) or ""
-                if text.strip():
-                    if candidate != model and log:
-                        log(f"Switched to {candidate} (fallback succeeded).")
-                    return text
-                raise RuntimeError("Empty response from Gemini API.")
-            except Exception as exc:
-                last_err = exc
-                if attempt < retries:
-                    if log:
-                        log(f"{candidate} retry {attempt + 1}/{retries} after error: {exc}")
-                    time.sleep(2.0)
-                elif log:
-                    log(f"{candidate} unavailable ({exc}); trying next fallback model...")
-    raise RuntimeError(f"Gemini script generation failed across all fallback models: {last_err}")
+        # Give primary model 25s when falling back to fast model; 50s for fast model
+        budget = 25.0 if candidate.startswith("gemini-4") else max(timeout_sec, 50.0)
+        gen_cfg: dict[str, Any] = {"temperature": temperature}
+        if candidate.startswith("gemini-4"):
+            gen_cfg["thinking_level"] = "low"
+
+        def _invoke() -> str:
+            resp = client.interactions.create(
+                model=candidate,
+                input=prompt,
+                generation_config=gen_cfg,
+                timeout=budget,
+            )
+            return getattr(resp, "output_text", None) or ""
+
+        pool = ThreadPoolExecutor(max_workers=1)
+        future = pool.submit(_invoke)
+        try:
+            text = future.result(timeout=budget + 3.0)
+            pool.shutdown(wait=False)
+            if text.strip():
+                if candidate != model and log:
+                    log(f"Using {candidate} (fast fallback succeeded).")
+                return text
+            raise RuntimeError("Empty response from Gemini API.")
+        except FutureTimeout:
+            pool.shutdown(wait=False, cancel_futures=True)
+            last_err = TimeoutError(f"{candidate} timed out after {int(budget)}s (high demand)")
+            if log:
+                log(f"{candidate} timed out after {int(budget)}s; switching to next model...")
+        except Exception as exc:
+            pool.shutdown(wait=False, cancel_futures=True)
+            last_err = exc
+            if log:
+                log(f"{candidate} unavailable ({str(exc)[:140]}); switching to next model...")
+    raise RuntimeError(f"Gemini script generation failed across all models: {last_err}")
 
 
 def _extract_json(text: str) -> Any:

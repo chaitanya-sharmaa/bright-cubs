@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 import hashlib
 import math
 import textwrap
@@ -163,13 +164,20 @@ def generate_scene_image(
     client = genai.Client(api_key=api_key, http_options={"timeout": 90_000})
 
     for candidate_model in (image_model, "gemini-3.1-flash-lite-image"):
-        try:
-            interaction = client.interactions.create(
-                model=candidate_model,
+        def _invoke_img(m: str = candidate_model):
+            return client.interactions.create(
+                model=m,
                 input=full_prompt,
                 response_modalities=["image"],
                 response_format={"type": "image", "aspect_ratio": aspect_ratio},
+                timeout=45.0,
             )
+
+        pool = ThreadPoolExecutor(max_workers=1)
+        future = pool.submit(_invoke_img)
+        try:
+            interaction = future.result(timeout=48.0)
+            pool.shutdown(wait=False)
             if interaction.output_image and interaction.output_image.data:
                 img_bytes = base64.b64decode(interaction.output_image.data)
                 img = (
@@ -180,9 +188,14 @@ def generate_scene_image(
                 out_path.parent.mkdir(parents=True, exist_ok=True)
                 img.save(out_path, format="JPEG", quality=92)
                 return out_path
-        except Exception as exc:
+        except FutureTimeout:
+            pool.shutdown(wait=False, cancel_futures=True)
             if log:
-                log(f"Image model {candidate_model} fallback triggered: {exc}")
+                log(f"Image model {candidate_model} timed out after 48s; trying fallback...")
+        except Exception as exc:
+            pool.shutdown(wait=False, cancel_futures=True)
+            if log:
+                log(f"Image model {candidate_model} fallback triggered: {str(exc)[:140]}")
 
     return create_storybook_fallback_image(prompt, out_path, accent_hex=accent_hex)
 
