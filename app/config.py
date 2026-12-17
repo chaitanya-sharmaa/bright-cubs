@@ -65,7 +65,7 @@ DEFAULT_APP_SETTINGS: dict[str, object] = {
     "voice": env_settings.default_voice,
     "speech_rate": "-12%",
     "target_duration_minutes": env_settings.target_duration_minutes,
-    "animation_mode": "cartoon_2d",
+    "animation_mode": "local_gpu_video",
     "age_group": "2-5 years (toddlers & early English learners)",
     "content_mix": "everyday toddler life lessons, safety habits, manners, moral stories, and fun rhymes in slow clear English",
     "art_style": (
