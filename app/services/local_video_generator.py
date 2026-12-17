@@ -74,9 +74,10 @@ def generate_local_pixar_clip(
         generator = torch.Generator(device="cuda").manual_seed(seed)
 
     full_prompt = (
-        "Vibrant 3D Pixar and Disney animation movie scene, glossy expressive 3D cartoon characters, "
-        "warm bright sunlight, rich saturated colors, smooth natural character motion and facial expressions, "
-        f"soft cinematic depth of field, ultra-clean 3D render: {prompt}"
+        "Theatrical Disney Pixar 3D animated film shot, chubby-cheeked expressive toddler proportions, "
+        "oversized glossy sparkling eyes, detailed individual hair strands, soft subsurface skin shading, "
+        "warm bright sunlight with cinematic rim light and shallow depth of field, smooth natural 3D facial "
+        f"expressions and hand gestures, ultra-clean Pixar render: {prompt}"
     )
 
     if log:

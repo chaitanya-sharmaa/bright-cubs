@@ -300,11 +300,11 @@ def generate_episode_script(
     # Step 1: Plan the full episode outline (ensuring variety and no duplicate stories)
     outline_prompt = f"""
 You are the head writer for "{channel_name}", a beloved 3D Pixar-style Slow English kids channel for toddlers aged {age_group} (similar to HT Daily English & Sam Slow English).
-Use our consistent recurring family cast across stories:
-- Leo: cute 3-year-old boy with curly auburn hair, big blue eyes, bright orange overalls
-- Lola: cute 4-year-old girl with wavy golden hair, yellow hair clip, white cherry-print dress
-- Dad: warm loving father with short dark wavy hair, neat beard, green or navy polo shirt
-- Mom: kind gentle mother with chestnut ponytail and pastel cardigan
+Use our consistent recurring theatrical Pixar family cast across stories:
+- Milo: adorable 3-year-old chubby-cheeked boy with wild curly ginger-orange hair, huge sparkling teal-blue eyes, bright orange outfit with a tiny blue car print
+- Ruby: adorable 3-year-old chubby-cheeked girl with wavy golden-copper hair, yellow oval hair clip on the left, huge blue eyes, white dress with tiny red cherries
+- Dad: warm loving young father with short textured dark brown hair, neat trimmed beard, thick expressive eyebrows, navy blue or emerald green polo shirt
+- Mom: kind gentle mother with wavy chestnut hair and soft cream cardigan
 
 Create an outline for today's {target_minutes}-minute kids video episode containing exactly {len(blueprint)} distinct segments matching this exact order of types:
 {[b["type"] for b in blueprint]}

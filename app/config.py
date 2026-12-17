@@ -69,12 +69,17 @@ DEFAULT_APP_SETTINGS: dict[str, object] = {
     "age_group": "2-5 years (toddlers & early English learners)",
     "content_mix": "everyday toddler life lessons, safety habits, manners, moral stories, and fun rhymes in slow clear English",
     "art_style": (
-        "Vibrant 3D Pixar and Disney animation movie still, glossy expressive characters, "
-        "warm sunlit bright saturated colors, soft cinematic depth of field, ultra-clean 3D rendering, "
-        "consistent recurring family cast (Leo: cute 3yo toddler boy with curly auburn hair and orange overalls; "
-        "Lola: cute 4yo toddler girl with wavy golden hair, yellow hair clip, and white cherry-print dress; "
-        "Dad: friendly father with dark wavy hair, neat beard, and green or navy polo shirt; "
-        "Mom: warm mother with chestnut ponytail and soft pastel cardigan), no text in image"
+        "Theatrical Disney Pixar 3D animated movie still, ultra-detailed subsurface skin shading, "
+        "soft individual hair strands, chubby-cheeked toddler proportions with oversized glossy sparkling eyes "
+        "and thick expressive eyebrows, rich cinematic warm sunlight and rim lighting, shallow depth of field, "
+        "consistent Bright Cubs family cast ("
+        "Milo: adorable 3yo chubby-cheeked toddler boy with wild curly ginger-orange hair, huge teal-blue eyes, "
+        "bright orange tank top and shorts with tiny blue car print, orange-white sneakers; "
+        "Ruby: adorable 3yo chubby-cheeked toddler girl with wavy golden-copper hair, yellow oval hair clip on the left, "
+        "huge blue eyes, white short-sleeve dress with tiny red cherries; "
+        "Dad: warm young father with short textured dark brown hair, neat trimmed beard, expressive thick eyebrows, "
+        "navy blue or emerald green polo shirt; "
+        "Mom: warm mother with wavy chestnut hair and soft cream cardigan), no text in image"
     ),
     "daily_schedule_enabled": env_settings.daily_schedule_enabled,
     "daily_schedule_hour": env_settings.daily_schedule_hour,
