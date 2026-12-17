@@ -49,7 +49,7 @@ def render_title_clip(
 ) -> float:
     """Render a chapter/intro title card clip with optional narration or clean silence."""
     out_clip.parent.mkdir(parents=True, exist_ok=True)
-    fps = 24
+    fps = 30
 
     if audio_path and audio_path.exists():
         dur = probe_duration(audio_path) + 0.6
@@ -107,7 +107,7 @@ def render_scene_clip(
 ) -> float:
     """Render an illustrated scene with gentle Ken Burns zoom, audio narration, and ASS subtitles."""
     out_clip.parent.mkdir(parents=True, exist_ok=True)
-    fps = 24
+    fps = 30
     dur = probe_duration(audio_path) + 0.55
     frames = max(24, int(round(dur * fps)))
 

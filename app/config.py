@@ -63,7 +63,8 @@ DEFAULT_APP_SETTINGS: dict[str, object] = {
     "voice": env_settings.default_voice,
     "speech_rate": "-5%",
     "target_duration_minutes": env_settings.target_duration_minutes,
-    "age_group": "3-7 years",
+    "animation_mode": "cartoon_2d",
+    "age_group": "2-5 years (toddlers)",
     "content_mix": "moral stories, fun poems/rhymes, and early learning lessons",
     "art_style": (
         "Vibrant 2D/3D Pixar-inspired children's storybook illustration, "

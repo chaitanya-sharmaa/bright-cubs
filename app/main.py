@@ -20,6 +20,7 @@ from app.services.youtube_uploader import (
     authenticate_youtube,
     disconnect_youtube,
     get_youtube_status,
+    save_client_secrets_encrypted,
     update_video_privacy,
     upload_video_to_youtube,
 )
@@ -202,9 +203,7 @@ def api_save_youtube_secrets(req: SecretsUploadRequest) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Invalid JSON: {exc}") from exc
 
-    secrets_path = resolve_client_secrets_path()
-    secrets_path.parent.mkdir(parents=True, exist_ok=True)
-    secrets_path.write_text(json.dumps(parsed, indent=2), encoding="utf-8")
+    save_client_secrets_encrypted(parsed)
     return get_youtube_status()
 
 

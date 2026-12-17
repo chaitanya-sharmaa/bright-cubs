@@ -8,6 +8,7 @@ from typing import Any
 
 from app import db
 from app.config import OUTPUT_DIR
+from app.services.cartoon_animator import render_animated_scene_clip
 from app.services.image_generator import (
     create_title_card,
     create_youtube_thumbnail,
@@ -186,21 +187,11 @@ def run_episode_pipeline(
             clip_paths.append(card_clip)
             cursor_sec += card_dur
 
+            animation_mode = str(settings.get("animation_mode", "cartoon_2d"))
             for sc_idx, scene in enumerate(seg.get("scenes", []), start=1):
                 done_scenes += 1
                 pct = 18 + int((done_scenes / max(1, total_scenes)) * 62)
-                set_progress(pct, f"Creating scene {done_scenes}/{total_scenes}: {seg_title}")
-
-                img_path = scenes_dir / f"seg{seg_idx:02d}_sc{sc_idx:02d}.jpg"
-                generate_scene_image(
-                    prompt=scene.get("image_prompt", seg_title),
-                    out_path=img_path,
-                    settings=settings,
-                    accent_hex=seg_color,
-                    log=log,
-                )
-                if hero_image_path is None:
-                    hero_image_path = img_path
+                set_progress(pct, f"Animating scene {done_scenes}/{total_scenes}: {seg_title}")
 
                 aud_path, ass_path, _ = synthesize_narration(
                     text=scene.get("narration", seg_title),
@@ -209,13 +200,37 @@ def run_episode_pipeline(
                     settings=settings,
                 )
                 sc_clip = clips_dir / f"seg{seg_idx:02d}_sc{sc_idx:02d}.mp4"
-                sc_dur = render_scene_clip(
-                    image_path=img_path,
-                    audio_path=aud_path,
-                    ass_path=ass_path,
-                    out_clip=sc_clip,
-                    scene_index=done_scenes,
-                )
+
+                if animation_mode == "cartoon_2d":
+                    hero_out = (scenes_dir / "hero_cartoon.jpg") if hero_image_path is None else None
+                    sc_dur = render_animated_scene_clip(
+                        scene=scene,
+                        audio_path=aud_path,
+                        ass_path=ass_path,
+                        out_clip=sc_clip,
+                        save_hero_frame=hero_out,
+                    )
+                    if hero_out and hero_out.exists():
+                        hero_image_path = hero_out
+                else:
+                    img_path = scenes_dir / f"seg{seg_idx:02d}_sc{sc_idx:02d}.jpg"
+                    generate_scene_image(
+                        prompt=scene.get("image_prompt", seg_title),
+                        out_path=img_path,
+                        settings=settings,
+                        accent_hex=seg_color,
+                        log=log,
+                    )
+                    if hero_image_path is None:
+                        hero_image_path = img_path
+                    sc_dur = render_scene_clip(
+                        image_path=img_path,
+                        audio_path=aud_path,
+                        ass_path=ass_path,
+                        out_clip=sc_clip,
+                        scene_index=done_scenes,
+                    )
+
                 clip_paths.append(sc_clip)
                 cursor_sec += sc_dur
 

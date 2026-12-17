@@ -78,6 +78,10 @@ def _demo_episode(
                         "to the busy squirrels and singing robins."
                     ),
                     "image_prompt": "Cute cheerful little brown bear waving to squirrels in a sunny colorful meadow under a big oak tree",
+                    "setting": "meadow",
+                    "characters": ["bear", "bunny"],
+                    "prop": "sparkles",
+                    "highlight_text": "MEET BARNABY BEAR",
                 },
                 {
                     "narration": (
@@ -86,6 +90,10 @@ def _demo_episode(
                         "because winter snacks were hard to find."
                     ),
                     "image_prompt": "Cute brown bear holding a shiny golden acorn while a tiny sad squirrel with an empty basket looks on in a magical forest",
+                    "setting": "forest",
+                    "characters": ["bear", "squirrel"],
+                    "prop": "acorn",
+                    "highlight_text": "THE GOLDEN ACORN",
                 },
                 {
                     "narration": (
@@ -94,6 +102,10 @@ def _demo_episode(
                         "learning that sharing with a friend makes every moment twice as sweet."
                     ),
                     "image_prompt": "Little bear and happy squirrel having a sunny picnic with berries and a golden acorn surrounded by smiling woodland friends",
+                    "setting": "rainbow_garden",
+                    "characters": ["bear", "squirrel", "bunny"],
+                    "prop": "heart",
+                    "highlight_text": "SHARING IS CARING!",
                 },
             ],
         },
@@ -111,6 +123,10 @@ def _demo_episode(
                         "Kindness travels mile after mile!"
                     ),
                     "image_prompt": "Smiling cartoon stars and happy children sharing colorful blocks in a cozy pastel playroom",
+                    "setting": "playroom",
+                    "characters": ["duck", "bunny"],
+                    "prop": "music_notes",
+                    "highlight_text": "PLEASE & THANK YOU!",
                 },
                 {
                     "narration": (
@@ -120,6 +136,10 @@ def _demo_episode(
                         "We make every single day happy here!"
                     ),
                     "image_prompt": "Cheerful animal friends holding hands under a bright rainbow in a green park",
+                    "setting": "starry_night",
+                    "characters": ["owl", "bear", "fox"],
+                    "prop": "heart",
+                    "highlight_text": "KINDNESS SHINES BRIGHT!",
                 },
             ],
         },
@@ -288,13 +308,22 @@ Requirements:
 - Split the segment into EXACTLY {num_scenes} scenes.
 - Total narration across all {num_scenes} scenes MUST be approximately {target_words} words (about {max(35, target_words // num_scenes)} words per scene).
 - Use warm, simple, joyful spoken English suitable for Text-to-Speech narration (no stage directions like [laughs] or *smiles*, no markdown, only natural spoken words and punctuation).
-- For each scene, write a rich `image_prompt` describing the exact visual illustration in this consistent style: "{art_style}". Keep character appearances consistent across scenes. Never include text/letters in the image prompt.
+- For each scene, include 2D cartoon choreography fields:
+  - `setting`: one of `"meadow"`, `"forest"`, `"rainbow_garden"`, `"playroom"`, `"starry_night"`
+  - `characters`: array of 1 to 3 cute animal characters from `["bear", "bunny", "squirrel", "duck", "fox", "owl"]`
+  - `prop`: one of `"acorn"`, `"apple"`, `"heart"`, `"music_notes"`, `"sparkles"`
+  - `highlight_text`: short 2-4 word playful toddler popup banner (e.g. `"SHARING IS CARING!"`, `"A IS FOR APPLE"`, `"COUNT 1 2 3!"`)
+  - `image_prompt`: rich visual illustration prompt in style "{art_style}" (no text in image).
 
 Return ONLY valid JSON:
 {{
   "scenes": [
     {{
       "narration": "Spoken narration for this scene...",
+      "setting": "meadow",
+      "characters": ["bear", "bunny"],
+      "prop": "heart",
+      "highlight_text": "SHARING IS CARING!",
       "image_prompt": "Detailed visual illustration prompt..."
     }}
   ]

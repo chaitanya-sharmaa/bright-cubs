@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any, Callable
 
@@ -9,7 +10,8 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
-from app.config import resolve_client_secrets_path, resolve_youtube_token_path
+from app.config import DATA_DIR, resolve_client_secrets_path, resolve_youtube_token_path
+from app.services.secret_store import load_encrypted_json, save_encrypted_json
 
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
@@ -20,15 +22,73 @@ SCOPES = [
 LogFn = Callable[[str], None]
 
 
+def _encrypted_secrets_path() -> Path:
+    return DATA_DIR / "client_secrets.dpapi"
+
+
+def _encrypted_token_path() -> Path:
+    return DATA_DIR / "youtube_token.dpapi"
+
+
+def save_client_secrets_encrypted(parsed_json: dict[str, Any]) -> Path:
+    """Encrypt OAuth client_secrets with Windows DPAPI and remove any plaintext copy."""
+    out = save_encrypted_json(_encrypted_secrets_path(), parsed_json)
+    plain = resolve_client_secrets_path()
+    if plain.exists():
+        try:
+            plain.unlink()
+        except OSError:
+            pass
+    return out
+
+
+def _load_client_config() -> dict[str, Any] | None:
+    enc = _encrypted_secrets_path()
+    if enc.exists():
+        return load_encrypted_json(enc)
+    plain = resolve_client_secrets_path()
+    if plain.exists():
+        data = json.loads(plain.read_text(encoding="utf-8"))
+        # Auto-migrate plaintext secrets to DPAPI-encrypted storage
+        save_client_secrets_encrypted(data)
+        return data
+    return None
+
+
+def _save_credentials(creds: Credentials) -> None:
+    save_encrypted_json(_encrypted_token_path(), json.loads(creds.to_json()))
+    plain_tok = resolve_youtube_token_path()
+    if plain_tok.exists():
+        try:
+            plain_tok.unlink()
+        except OSError:
+            pass
+
+
 def _load_credentials() -> Credentials | None:
-    token_path = resolve_youtube_token_path()
-    if not token_path.exists():
+    enc_tok = _encrypted_token_path()
+    plain_tok = resolve_youtube_token_path()
+    token_data: dict[str, Any] | None = None
+
+    if enc_tok.exists():
+        try:
+            token_data = load_encrypted_json(enc_tok)
+        except Exception:
+            return None
+    elif plain_tok.exists():
+        try:
+            token_data = json.loads(plain_tok.read_text(encoding="utf-8"))
+        except Exception:
+            return None
+
+    if not token_data:
         return None
+
     try:
-        creds = Credentials.from_authorized_user_file(str(token_path), SCOPES)
+        creds = Credentials.from_authorized_user_info(token_data, SCOPES)
         if creds and creds.expired and creds.refresh_token:
             creds.refresh(Request())
-            token_path.write_text(creds.to_json(), encoding="utf-8")
+            _save_credentials(creds)
         if creds and creds.valid:
             return creds
     except Exception:
@@ -37,8 +97,7 @@ def _load_credentials() -> Credentials | None:
 
 
 def get_youtube_status() -> dict[str, Any]:
-    secrets_path = resolve_client_secrets_path()
-    has_secrets = secrets_path.exists()
+    has_secrets = _encrypted_secrets_path().exists() or resolve_client_secrets_path().exists()
     creds = _load_credentials()
     connected = creds is not None
     channel_title = None
@@ -57,7 +116,8 @@ def get_youtube_status() -> dict[str, Any]:
 
     return {
         "has_client_secrets": has_secrets,
-        "client_secrets_path": str(secrets_path),
+        "encrypted": _encrypted_secrets_path().exists(),
+        "client_secrets_path": str(_encrypted_secrets_path()),
         "connected": connected,
         "channel_title": channel_title,
         "channel_id": channel_id,
@@ -65,25 +125,22 @@ def get_youtube_status() -> dict[str, Any]:
 
 
 def authenticate_youtube() -> dict[str, Any]:
-    """Launch local OAuth2 browser consent flow and save refreshable token."""
-    secrets_path = resolve_client_secrets_path()
-    if not secrets_path.exists():
+    """Launch local OAuth2 browser consent flow and save DPAPI-encrypted refreshable token."""
+    client_config = _load_client_config()
+    if not client_config:
         raise FileNotFoundError(
-            f"Missing YouTube OAuth file at {secrets_path}. "
-            "Download your OAuth 2.0 Desktop Client JSON from Google Cloud Console and save it there."
+            "Missing YouTube OAuth client secrets. Paste your OAuth Desktop Client JSON in YouTube Setup first."
         )
-    flow = InstalledAppFlow.from_client_secrets_file(str(secrets_path), SCOPES)
+    flow = InstalledAppFlow.from_client_config(client_config, SCOPES)
     creds = flow.run_local_server(port=0, prompt="consent")
-    token_path = resolve_youtube_token_path()
-    token_path.parent.mkdir(parents=True, exist_ok=True)
-    token_path.write_text(creds.to_json(), encoding="utf-8")
+    _save_credentials(creds)
     return get_youtube_status()
 
 
 def disconnect_youtube() -> None:
-    token_path = resolve_youtube_token_path()
-    if token_path.exists():
-        token_path.unlink()
+    for p in (_encrypted_token_path(), resolve_youtube_token_path()):
+        if p.exists():
+            p.unlink()
 
 
 def upload_video_to_youtube(
@@ -100,7 +157,7 @@ def upload_video_to_youtube(
     creds = _load_credentials()
     if not creds:
         raise RuntimeError(
-            "YouTube channel is not connected yet. Click 'Connect YouTube' in Settings first."
+            "YouTube channel is not connected yet. Click 'Connect YouTube Channel' in YouTube Setup first."
         )
     if not video_path.exists():
         raise FileNotFoundError(f"Video file not found: {video_path}")
@@ -160,7 +217,7 @@ def upload_video_to_youtube(
                 log("Uploaded custom YouTube thumbnail.")
         except Exception as exc:
             if log:
-                log(f"Note: Video uploaded, but custom thumbnail skipped (channel may need phone verification): {exc}")
+                log(f"Note: Video uploaded, but custom thumbnail skipped: {exc}")
 
     return {"video_id": video_id, "url": video_url, "privacy_status": privacy}
 
