@@ -400,7 +400,7 @@ Requirements:
 - Total narration across all {num_scenes} scenes MUST be approximately {target_words} words (about {max(35, target_words // num_scenes)} words per scene).
 - Use warm, simple, clear Slow English suitable for Text-to-Speech (no stage directions like [laughs] or *smiles*, no markdown, only natural spoken words and punctuation).
 - For each scene, include:
-  - `image_prompt`: vivid 3D Pixar-style movie still matching "{art_style}" with exact character expressions, clothing, and everyday background. Never include text/letters in the image prompt.
+  - `image_prompt`: concise 35-48 word visual description putting the toddler character & action FIRST (e.g. "Adorable 3-year-old toddler girl Ruby with wavy golden hair, yellow hair clip, white cherry dress sitting in orange car seat while bearded Dad in navy polo clicks her seatbelt, bright daylight"). Never include text/letters.
   - `setting`: one of `"living_room"`, `"kitchen"`, `"park"`, `"car_ride"`, `"library"`, `"playroom"`, `"meadow"`, `"rainbow_garden"`, `"starry_night"`
   - `characters`: array of 1 to 3 from `["leo", "lola", "dad", "mom", "bear", "bunny", "squirrel", "duck", "fox", "owl"]` (prefer `"leo"`, `"lola"`, `"dad"`, `"mom"` for family stories!)
   - `prop`: one of `"acorn"`, `"apple"`, `"heart"`, `"music_notes"`, `"sparkles"`

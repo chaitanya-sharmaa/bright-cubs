@@ -9,6 +9,7 @@ from typing import Any
 from app import db
 from app.config import OUTPUT_DIR
 from app.services.cartoon_animator import render_animated_scene_clip
+from app.services.local_pixar_image_generator import render_local_pixar_multishot_clip
 from app.services.local_video_generator import render_local_gpu_scene_clip
 from app.services.omni_video_generator import render_omni_video_scene_clip
 from app.services.image_generator import (
@@ -204,7 +205,21 @@ def run_episode_pipeline(
                 )
                 sc_clip = clips_dir / f"seg{seg_idx:02d}_sc{sc_idx:02d}.mp4"
 
-                if animation_mode == "local_gpu_video":
+                if animation_mode == "local_gpu_pixar":
+                    hero_out = (scenes_dir / "hero_pixar_hd.jpg") if hero_image_path is None else None
+                    sc_dur = render_local_pixar_multishot_clip(
+                        scene=scene,
+                        audio_path=aud_path,
+                        ass_path=ass_path,
+                        out_clip=sc_clip,
+                        scenes_dir=scenes_dir,
+                        scene_index=done_scenes,
+                        save_hero_frame=hero_out,
+                        log=log,
+                    )
+                    if hero_out and hero_out.exists():
+                        hero_image_path = hero_out
+                elif animation_mode == "local_gpu_video":
                     hero_out = (scenes_dir / "hero_pixar_gpu.jpg") if hero_image_path is None else None
                     sc_dur = render_local_gpu_scene_clip(
                         scene=scene,
@@ -287,9 +302,10 @@ def run_episode_pipeline(
         clip_paths.append(outro_clip)
         cursor_sec += outro_dur
 
-        # 5. Thumbnail
-        thumb_source = scenes_dir / "thumb_raw.jpg"
-        if settings.get("gemini_api_key"):
+        # 5. Thumbnail (prefer real rendered GPU/cartoon hero frame over Free-tier image API)
+        thumb_source = hero_image_path or intro_img
+        if animation_mode == "storybook_ai" and settings.get("gemini_api_key") and hero_image_path is None:
+            thumb_source = scenes_dir / "thumb_raw.jpg"
             generate_scene_image(
                 prompt=script.get("thumbnail_prompt", ep_title),
                 out_path=thumb_source,
@@ -297,8 +313,6 @@ def run_episode_pipeline(
                 accent_hex="#FF595E",
                 log=log,
             )
-        else:
-            thumb_source = hero_image_path or intro_img
 
         thumb_path = create_youtube_thumbnail(
             hero_image_path=thumb_source,
