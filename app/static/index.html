@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bright Cubs Learning — Daily Kids Video Studio</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">BC</div>
+      <div>
+        <h1 id="headerChannelName">Bright Cubs Learning</h1>
+        <p class="subtitle">Automated Daily 30-Min Kids Stories, Poems &amp; Learning Studio</p>
+      </div>
+    </div>
+    <div class="status-pills">
+      <span id="schedulePill" class="pill pill-info">Schedule: Loading...</span>
+      <span id="ytPill" class="pill pill-warn">YouTube: Not Connected</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="studio">Studio &amp; Episodes</button>
+    <button class="tab" data-tab="settings">Settings &amp; Daily Schedule</button>
+    <button class="tab" data-tab="youtube">YouTube Channel Setup</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: STUDIO & EPISODES -->
+    <section id="tab-studio" class="tab-panel active">
+      <div class="card hero-card">
+        <div class="card-header">
+          <div>
+            <h2>Create Today's Episode</h2>
+            <p class="muted">Generates fresh stories, poems &amp; learning segments — automatically avoids repeating past stories.</p>
+          </div>
+          <span id="storiesCountBadge" class="badge-soft">0 stories in library</span>
+        </div>
+
+        <div class="form-row">
+          <div class="field grow">
+            <label for="customTheme">Optional Today's Theme</label>
+            <input id="customTheme" type="text" placeholder="e.g., Sharing & Friendship, Woodland Animals, Rainy Day Fun (leave blank for surprise)" />
+          </div>
+          <div class="field small">
+            <label for="runMinutes">Duration (min)</label>
+            <input id="runMinutes" type="number" min="1" max="60" value="30" />
+          </div>
+          <div class="field small">
+            <label for="runPrivacy">Upload Visibility</label>
+            <select id="runPrivacy">
+              <option value="private" selected>Private (Review First)</option>
+              <option value="unlisted">Unlisted</option>
+              <option value="public">Public</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions-bar">
+          <button id="btnGenerate30" class="btn btn-primary">Generate Daily Episode</button>
+          <button id="btnGenerateTest" class="btn btn-secondary">Quick 1-Min Preview Test</button>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="runAutoUpload" />
+            <span>Auto-upload to YouTube when done</span>
+          </label>
+        </div>
+
+        <div id="liveProgressBox" class="progress-box hidden">
+          <div class="progress-top">
+            <strong id="liveStepText">Starting...</strong>
+            <span id="livePercent">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="liveProgressBar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <pre id="liveLogs" class="log-console"></pre>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h2>Generated Episodes</h2>
+        <button id="btnRefreshEpisodes" class="btn btn-ghost">Refresh</button>
+      </div>
+      <div id="episodesGrid" class="episodes-grid">
+        <div class="empty-state">No episodes generated yet. Click <strong>Quick 1-Min Preview Test</strong> or <strong>Generate Daily Episode</strong> above!</div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SETTINGS & SCHEDULE -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <h2>Studio Settings &amp; Daily Automation</h2>
+        <p class="muted">All changes are saved locally in SQLite and immediately update the daily scheduler.</p>
+
+        <div class="settings-grid">
+          <div class="field">
+            <label for="setChannelName">Channel Name</label>
+            <input id="setChannelName" type="text" placeholder="Bright Cubs Learning" />
+          </div>
+          <div class="field">
+            <label for="setGeminiKey">Gemini API Key (<a href="https://aistudio.google.com/apikey" target="_blank">Get free key</a>)</label>
+            <input id="setGeminiKey" type="password" placeholder="AIza..." />
+          </div>
+          <div class="field">
+            <label for="setVoice">Narrator Voice (Free Edge-TTS)</label>
+            <select id="setVoice"></select>
+          </div>
+          <div class="field">
+            <label for="setDuration">Default Daily Video Length (Minutes)</label>
+            <input id="setDuration" type="number" min="1" max="60" value="30" />
+          </div>
+          <div class="field">
+            <label for="setAgeGroup">Target Kids Age Group</label>
+            <input id="setAgeGroup" type="text" placeholder="3-7 years" />
+          </div>
+          <div class="field">
+            <label for="setBgmVol">Background Music Volume (0.0 – 0.4)</label>
+            <input id="setBgmVol" type="number" step="0.02" min="0" max="0.4" value="0.14" />
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 14px;">
+          <label for="setArtStyle">Illustration Art Style Prompt</label>
+          <textarea id="setArtStyle" rows="2"></textarea>
+        </div>
+
+        <hr class="divider" />
+        <h3>Daily Automatic Schedule</h3>
+        <div class="settings-grid">
+          <div class="field">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="setScheduleEnabled" />
+              <span>Enable Daily Automatic Video Creation</span>
+            </label>
+          </div>
+          <div class="field">
+            <label for="setScheduleTime">Daily Run Time (Local PC Time)</label>
+            <input id="setScheduleTime" type="time" value="08:00" />
+          </div>
+          <div class="field">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="setAutoUpload" />
+              <span>Auto-upload daily videos to YouTube</span>
+            </label>
+          </div>
+          <div class="field">
+            <label for="setPrivacy">Default YouTube Privacy</label>
+            <select id="setPrivacy">
+              <option value="private">Private (Review before publishing)</option>
+              <option value="unlisted">Unlisted</option>
+              <option value="public">Public</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions-bar" style="margin-top: 18px;">
+          <button id="btnSaveSettings" class="btn btn-primary">Save Settings</button>
+          <span id="settingsSavedMsg" class="muted"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: YOUTUBE SETUP -->
+    <section id="tab-youtube" class="tab-panel">
+      <div class="card">
+        <h2>Connect Your YouTube Channel</h2>
+        <div id="ytStatusBanner" class="status-banner">Checking YouTube connection...</div>
+
+        <ol class="steps-list">
+          <li>Open <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a>, create a project, and enable <strong>YouTube Data API v3</strong>.</li>
+          <li>Go to <strong>APIs &amp; Services &rarr; OAuth consent screen</strong> (External &rarr; add your Google email as a Test User).</li>
+          <li>Go to <strong>Credentials &rarr; Create Credentials &rarr; OAuth client ID &rarr; Desktop app</strong> and download the JSON file.</li>
+          <li>Paste the downloaded JSON below and click <strong>Save OAuth JSON</strong>, then click <strong>Connect YouTube Channel</strong>.</li>
+        </ol>
+
+        <div class="field">
+          <label for="ytSecretsInput">Paste <code>client_secrets.json</code> contents here:</label>
+          <textarea id="ytSecretsInput" rows="5" placeholder='{"installed":{"client_id":"...","client_secret":"..."}}'></textarea>
+        </div>
+
+        <div class="actions-bar" style="margin-top: 12px;">
+          <button id="btnSaveSecrets" class="btn btn-secondary">Save OAuth JSON</button>
+          <button id="btnConnectYT" class="btn btn-primary">Connect YouTube Channel</button>
+          <button id="btnDisconnectYT" class="btn btn-ghost">Disconnect</button>
+        </div>
+        <p id="ytActionMsg" class="muted" style="margin-top: 10px;"></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
