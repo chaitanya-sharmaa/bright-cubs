@@ -120,6 +120,7 @@ def run_episode_pipeline(
             target_minutes=minutes,
             custom_theme=custom_theme,
             log=log,
+            on_progress=set_progress,
         )
         (ep_dir / "script.json").write_text(json.dumps(script, indent=2), encoding="utf-8")
 

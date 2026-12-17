@@ -63,15 +63,18 @@ DEFAULT_APP_SETTINGS: dict[str, object] = {
     "channel_name": env_settings.channel_name,
     "channel_url": env_settings.channel_url,
     "voice": env_settings.default_voice,
-    "speech_rate": "-5%",
+    "speech_rate": "-12%",
     "target_duration_minutes": env_settings.target_duration_minutes,
-    "animation_mode": "cartoon_2d",
-    "age_group": "2-5 years (toddlers)",
-    "content_mix": "moral stories, fun poems/rhymes, and early learning lessons",
+    "animation_mode": "storybook_ai",
+    "age_group": "2-5 years (toddlers & early English learners)",
+    "content_mix": "everyday toddler life lessons, safety habits, manners, moral stories, and fun rhymes in slow clear English",
     "art_style": (
-        "Vibrant 2D/3D Pixar-inspired children's storybook illustration, "
-        "warm cheerful lighting, cute expressive characters, soft rounded shapes, "
-        "rich pastel and bright colors, safe for young kids, no text in image"
+        "Vibrant 3D Pixar and Disney animation movie still, glossy expressive characters, "
+        "warm sunlit bright saturated colors, soft cinematic depth of field, ultra-clean 3D rendering, "
+        "consistent recurring family cast (Leo: cute 3yo toddler boy with curly auburn hair and orange overalls; "
+        "Lola: cute 4yo toddler girl with wavy golden hair, yellow hair clip, and white cherry-print dress; "
+        "Dad: friendly father with dark wavy hair, neat beard, and green or navy polo shirt; "
+        "Mom: warm mother with chestnut ponytail and soft pastel cardigan), no text in image"
     ),
     "daily_schedule_enabled": env_settings.daily_schedule_enabled,
     "daily_schedule_hour": env_settings.daily_schedule_hour,
