@@ -192,6 +192,78 @@ def _draw_background(draw: ImageDraw.ImageDraw, setting: str, t: float) -> None:
         draw.ellipse([420, 420, 1520, 940], fill=(44, 74, 102))
         return
 
+    if setting == "living_room":
+        _draw_sky_gradient(draw, (255, 248, 232), (250, 234, 206))
+        # Sunny window with drifting clouds
+        wx0, wy0, wx1, wy1 = 440, 62, 840, 290
+        draw.rounded_rectangle([wx0, wy0, wx1, wy1], radius=22, fill=(138, 212, 255), outline=(255, 255, 255), width=12)
+        cx = wx0 + ((t * 24) % (wx1 - wx0 - 40)) + 20
+        _draw_cloud(draw, cx, wy0 + 82, scale=0.6)
+        draw.line([(640, wy0), (640, wy1)], fill=(255, 255, 255), width=9)
+        draw.line([(wx0, 176), (wx1, 176)], fill=(255, 255, 255), width=9)
+        # Cozy couch behind characters
+        draw.rounded_rectangle([240, 355, 1040, 505], radius=34, fill=(106, 174, 214), outline=(66, 126, 166), width=5)
+        draw.rounded_rectangle([210, 410, 285, 515], radius=24, fill=(92, 160, 200), outline=(66, 126, 166), width=5)
+        draw.rounded_rectangle([995, 410, 1070, 515], radius=24, fill=(92, 160, 200), outline=(66, 126, 166), width=5)
+        # Warm wooden floor + cozy rug
+        draw.rectangle([0, 495, RENDER_W, RENDER_H], fill=(224, 184, 138))
+        draw.ellipse([140, 520, 1140, 755], fill=(255, 214, 153), outline=(255, 255, 255), width=8)
+        return
+
+    if setting == "kitchen":
+        _draw_sky_gradient(draw, (242, 252, 255), (222, 244, 248))
+        # Sunny window
+        wx0, wy0, wx1, wy1 = 460, 58, 820, 260
+        draw.rounded_rectangle([wx0, wy0, wx1, wy1], radius=20, fill=(142, 214, 255), outline=(255, 255, 255), width=10)
+        _draw_cloud(draw, wx0 + ((t * 20) % 280) + 40, wy0 + 70, scale=0.55)
+        # Cabinets & counter
+        draw.rectangle([0, 350, RENDER_W, 495], fill=(255, 224, 178))
+        draw.rectangle([0, 340, RENDER_W, 365], fill=(255, 255, 255))
+        # Fruit bowl + rising gentle steam puffs
+        draw.chord([140, 285, 270, 355], start=0, end=180, fill=(255, 118, 92), outline=(180, 66, 48), width=4)
+        draw.ellipse([162, 284, 204, 324], fill=(238, 66, 76))
+        draw.ellipse([204, 280, 246, 322], fill=(255, 204, 62))
+        for i in range(3):
+            sy = 310 - ((t * 28 + i * 24) % 75)
+            sx = 1080 + math.sin(t * 2.5 + i) * 10
+            draw.ellipse([sx - 10, sy - 10, sx + 10, sy + 10], fill=(255, 255, 255))
+        draw.rounded_rectangle([1045, 295, 1115, 344], radius=12, fill=(255, 152, 92), outline=(160, 82, 42), width=4)
+        # Tiled floor
+        draw.rectangle([0, 495, RENDER_W, RENDER_H], fill=(246, 236, 218))
+        return
+
+    if setting == "car_ride":
+        # Scrolling outside scenery through car window
+        _draw_sky_gradient(draw, (118, 208, 255), (218, 244, 255))
+        for i in range(4):
+            cx = (RENDER_W - ((t * 95 + i * 360) % (RENDER_W + 260))) + 80
+            _draw_cloud(draw, cx, 95 + (i % 2) * 35, scale=0.9)
+        for i in range(5):
+            tx = (RENDER_W - ((t * 170 + i * 300) % (RENDER_W + 200))) + 60
+            _draw_tree(draw, tx, 415, 0.85, t, i)
+        # Car interior frame + orange safety seat backing
+        draw.rectangle([0, 0, RENDER_W, 44], fill=(74, 82, 102))
+        draw.rectangle([0, 0, 56, RENDER_H], fill=(74, 82, 102))
+        draw.rectangle([RENDER_W - 56, 0, RENDER_W, RENDER_H], fill=(74, 82, 102))
+        draw.rectangle([0, 420, RENDER_W, RENDER_H], fill=(104, 114, 138))
+        draw.rounded_rectangle([420, 320, 860, 680], radius=46, fill=(255, 146, 54), outline=(196, 94, 22), width=6)
+        return
+
+    if setting == "library":
+        _draw_sky_gradient(draw, (254, 246, 228), (244, 230, 200))
+        # Colorful bookshelves in background
+        book_cols = [(238, 96, 106), (78, 168, 222), (108, 204, 126), (255, 196, 61), (176, 132, 238)]
+        draw.rounded_rectangle([90, 90, 1190, 485], radius=16, fill=(186, 136, 88), outline=(132, 88, 52), width=6)
+        for shelf_y in (210, 340, 470):
+            draw.rectangle([102, shelf_y, 1178, shelf_y + 14], fill=(142, 96, 56))
+            for bx in range(118, 1140, 42):
+                col = book_cols[((bx // 42) + shelf_y) % len(book_cols)]
+                bh = 76 + ((bx * 7) % 28)
+                draw.rounded_rectangle([bx, shelf_y - bh, bx + 32, shelf_y], radius=4, fill=col)
+        draw.rectangle([0, 495, RENDER_W, RENDER_H], fill=(224, 190, 148))
+        draw.ellipse([180, 525, 1100, 750], fill=(176, 218, 186), outline=(255, 255, 255), width=7)
+        return
+
     if setting == "playroom":
         _draw_sky_gradient(draw, (255, 244, 224), (255, 232, 200))
         # Sunny window
@@ -243,6 +315,136 @@ def _draw_background(draw: ImageDraw.ImageDraw, setting: str, t: float) -> None:
         _draw_flower(draw, fx, 595 + (idx % 2) * 18, flower_colors[idx % len(flower_colors)], t, idx * 0.9)
 
 
+def _draw_human_character(
+    draw: ImageDraw.ImageDraw,
+    role: str,
+    cx: float,
+    base_y: float,
+    t: float,
+    mouth_open: float,
+    phase: float = 0.0,
+    scale: float = 1.0,
+) -> None:
+    """Draw adorable animated 2D Pixar-inspired human family characters (Leo, Lola, Dad, Mom)."""
+    is_adult = role in ("dad", "mom")
+    s = scale * (1.16 if is_adult else 0.92)
+    bounce = abs(math.sin(t * (2.2 if is_adult else 3.3) + phase)) * (10 if is_adult else 18) * s
+    cy = base_y - bounce - (32 if is_adult else 0)
+    outline = (62, 44, 38)
+
+    # Ground shadow
+    sh_rx = int((74 - bounce * 0.4) * s)
+    draw.ellipse([cx - sh_rx, base_y + 82 * scale, cx + sh_rx, base_y + 106 * scale], fill=(0, 0, 0) if False else (128, 140, 128))
+
+    skin = (255, 216, 186) if role in ("leo", "lola", "mom") else (246, 202, 168)
+    styles = {
+        "leo": {"hair": (214, 96, 36), "shirt": (255, 255, 255), "overalls": (255, 134, 42), "eye": (46, 136, 216)},
+        "lola": {"hair": (236, 178, 72), "shirt": (255, 250, 248), "overalls": (255, 94, 114), "eye": (52, 132, 208)},
+        "dad": {"hair": (76, 48, 34), "shirt": (42, 148, 86), "overalls": (46, 84, 146), "eye": (68, 46, 34)},
+        "mom": {"hair": (118, 66, 42), "shirt": (236, 152, 182), "overalls": (122, 108, 172), "eye": (78, 52, 38)},
+    }
+    st = styles[role]
+
+    # Waving arms
+    wave_l = math.sin(t * 4.5 + phase) * 24 * s
+    wave_r = math.cos(t * 4.0 + phase) * 20 * s
+    draw.line([(cx - 48 * s, cy + 12 * s), (cx - 94 * s, cy - 12 * s + wave_l)], fill=st["shirt"], width=int(22 * s))
+    draw.ellipse([cx - 108 * s, cy - 26 * s + wave_l, cx - 80 * s, cy + 2 * s + wave_l], fill=skin, outline=outline, width=3)
+    draw.line([(cx + 48 * s, cy + 12 * s), (cx + 94 * s, cy - 10 * s + wave_r)], fill=st["shirt"], width=int(22 * s))
+    draw.ellipse([cx + 80 * s, cy - 24 * s + wave_r, cx + 108 * s, cy + 4 * s + wave_r], fill=skin, outline=outline, width=3)
+
+    # Legs / Shoes
+    draw.rounded_rectangle([cx - 42 * s, cy + 58 * s, cx - 10 * s, cy + 102 * s], radius=10, fill=st["overalls"], outline=outline, width=3)
+    draw.rounded_rectangle([cx + 10 * s, cy + 58 * s, cx + 42 * s, cy + 102 * s], radius=10, fill=st["overalls"], outline=outline, width=3)
+    draw.ellipse([cx - 50 * s, cy + 88 * s, cx - 6 * s, cy + 114 * s], fill=(255, 134, 42) if role == "leo" else (255, 255, 255), outline=outline, width=3)
+    draw.ellipse([cx + 6 * s, cy + 88 * s, cx + 50 * s, cy + 114 * s], fill=(255, 134, 42) if role == "leo" else (255, 255, 255), outline=outline, width=3)
+
+    # Torso / Outfit
+    if role == "lola":
+        # Cute A-line white cherry-print dress
+        draw.polygon(
+            [(cx - 46 * s, cy - 12 * s), (cx + 46 * s, cy - 12 * s), (cx + 68 * s, cy + 84 * s), (cx - 68 * s, cy + 84 * s)],
+            fill=st["shirt"],
+            outline=outline,
+        )
+        # Cute little red cherries on dress
+        for dx, dy in [(-24, 24), (16, 18), (-8, 52), (28, 56), (-36, 62)]:
+            draw.ellipse([cx + dx * s - 7 * s, cy + dy * s - 7 * s, cx + dx * s + 7 * s, cy + dy * s + 7 * s], fill=(235, 62, 82))
+    else:
+        draw.rounded_rectangle([cx - 54 * s, cy - 16 * s, cx + 54 * s, cy + 78 * s], radius=28, fill=st["shirt"], outline=outline, width=4)
+        if role == "leo":
+            # Orange overalls + buttons
+            draw.rounded_rectangle([cx - 46 * s, cy + 12 * s, cx + 46 * s, cy + 78 * s], radius=18, fill=st["overalls"], outline=outline, width=3)
+            draw.rectangle([cx - 34 * s, cy - 14 * s, cx - 18 * s, cy + 18 * s], fill=st["overalls"])
+            draw.rectangle([cx + 18 * s, cy - 14 * s, cx + 34 * s, cy + 18 * s], fill=st["overalls"])
+            draw.ellipse([cx - 30 * s, cy + 12 * s, cx - 20 * s, cy + 22 * s], fill=(255, 224, 82))
+            draw.ellipse([cx + 20 * s, cy + 12 * s, cx + 30 * s, cy + 22 * s], fill=(255, 224, 82))
+
+    # Head
+    hy = cy - 68 * s
+    # Back hair for Lola / Mom
+    if role == "lola":
+        draw.ellipse([cx - 72 * s, hy - 54 * s, cx + 72 * s, hy + 64 * s], fill=st["hair"], outline=outline, width=4)
+    elif role == "mom":
+        draw.ellipse([cx + 38 * s, hy - 44 * s, cx + 92 * s, hy + 28 * s], fill=st["hair"], outline=outline, width=4)
+        draw.ellipse([cx - 66 * s, hy - 56 * s, cx + 66 * s, hy + 44 * s], fill=st["hair"], outline=outline, width=4)
+
+    # Ears
+    draw.ellipse([cx - 70 * s, hy - 8 * s, cx - 48 * s, hy + 18 * s], fill=skin, outline=outline, width=3)
+    draw.ellipse([cx + 48 * s, hy - 8 * s, cx + 70 * s, hy + 18 * s], fill=skin, outline=outline, width=3)
+
+    # Face circle
+    draw.ellipse([cx - 60 * s, hy - 52 * s, cx + 60 * s, hy + 56 * s], fill=skin, outline=outline, width=4)
+
+    # Front Hair / Curls / Hair Clip
+    if role == "leo":
+        for dx, dy, r in [(-40, -44, 24), (-14, -56, 26), (18, -54, 26), (42, -40, 22), (0, -64, 20)]:
+            draw.ellipse([cx + (dx - r) * s, hy + (dy - r) * s, cx + (dx + r) * s, hy + (dy + r) * s], fill=st["hair"], outline=outline, width=3)
+    elif role == "lola":
+        draw.chord([cx - 64 * s, hy - 58 * s, cx + 64 * s, hy + 10 * s], start=180, end=360, fill=st["hair"], outline=outline, width=3)
+        # Signature yellow hair clip
+        draw.rounded_rectangle([cx - 48 * s, hy - 34 * s, cx - 22 * s, hy - 22 * s], radius=6, fill=(255, 214, 52), outline=outline, width=2)
+    else:
+        draw.chord([cx - 62 * s, hy - 58 * s, cx + 62 * s, hy + 4 * s], start=185, end=355, fill=st["hair"], outline=outline, width=3)
+
+    # Dad's friendly neat beard
+    if role == "dad":
+        draw.chord([cx - 52 * s, hy + 4 * s, cx + 52 * s, hy + 58 * s], start=10, end=170, fill=st["hair"])
+
+    # Rosy cheeks
+    draw.ellipse([cx - 46 * s, hy + 6 * s, cx - 26 * s, hy + 20 * s], fill=(255, 152, 162))
+    draw.ellipse([cx + 26 * s, hy + 6 * s, cx + 46 * s, hy + 20 * s], fill=(255, 152, 162))
+
+    # Big expressive blinking eyes
+    blink_cycle = (t + phase * 0.7) % 3.5
+    is_blinking = blink_cycle > 3.32
+    for ex in (cx - 24 * s, cx + 24 * s):
+        ey = hy - 8 * s
+        if is_blinking:
+            draw.arc([ex - 12 * s, ey - 6 * s, ex + 12 * s, ey + 8 * s], start=180, end=360, fill=outline, width=4)
+        else:
+            draw.ellipse([ex - 13 * s, ey - 14 * s, ex + 13 * s, ey + 14 * s], fill=(255, 255, 255), outline=outline, width=2)
+            draw.ellipse([ex - 9 * s, ey - 10 * s, ex + 9 * s, ey + 10 * s], fill=st["eye"])
+            draw.ellipse([ex - 5 * s, ey - 6 * s, ex + 5 * s, ey + 6 * s], fill=(30, 24, 38))
+            draw.ellipse([ex - 5 * s, ey - 9 * s, ex + 1 * s, ey - 3 * s], fill=(255, 255, 255))
+
+    # Audio-reactive lip-synced talking mouth
+    if mouth_open > 0.16:
+        mh = int((6 + mouth_open * 22) * s)
+        draw.ellipse(
+            [cx - 17 * s, hy + 18 * s, cx + 17 * s, hy + 18 * s + mh],
+            fill=(214, 72, 92),
+            outline=outline,
+            width=3,
+        )
+        draw.ellipse(
+            [cx - 9 * s, hy + 18 * s + mh // 2, cx + 9 * s, hy + 18 * s + mh - 2],
+            fill=(255, 146, 162),
+        )
+    else:
+        draw.arc([cx - 16 * s, hy + 12 * s, cx + 16 * s, hy + 34 * s], start=15, end=165, fill=outline, width=4)
+
+
 def _draw_character(
     draw: ImageDraw.ImageDraw,
     species: str,
@@ -254,7 +456,10 @@ def _draw_character(
     scale: float = 1.0,
 ) -> None:
     """Draw an adorable 2D cartoon toddler character with bounce, blink, wave, and lip-sync."""
-    species = (species or "bear").lower()
+    species = (species or "leo").lower()
+    if species in ("leo", "lola", "dad", "mom"):
+        _draw_human_character(draw, species, cx, base_y, t, mouth_open, phase=phase, scale=scale)
+        return
     # Cheerful rhythmic bounce
     bounce = abs(math.sin(t * 3.1 + phase)) * 18 * scale
     cy = base_y - bounce

@@ -23,7 +23,7 @@ class EnvSettings(BaseSettings):
     )
 
     gemini_api_key: str = ""
-    gemini_text_model: str = "gemini-4-hydrogen"
+    gemini_text_model: str = "gemini-3.5-flash-lite"
     gemini_image_model: str = "gemini-nano-banana-2.1"
     gemini_video_model: str = "gemini-omni-1.2-flash"
 
@@ -65,7 +65,7 @@ DEFAULT_APP_SETTINGS: dict[str, object] = {
     "voice": env_settings.default_voice,
     "speech_rate": "-12%",
     "target_duration_minutes": env_settings.target_duration_minutes,
-    "animation_mode": "storybook_ai",
+    "animation_mode": "cartoon_2d",
     "age_group": "2-5 years (toddlers & early English learners)",
     "content_mix": "everyday toddler life lessons, safety habits, manners, moral stories, and fun rhymes in slow clear English",
     "art_style": (

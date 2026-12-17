@@ -161,7 +161,7 @@ def generate_scene_image(
         return create_storybook_fallback_image(prompt, out_path, accent_hex=accent_hex)
 
     full_prompt = f"{art_style}. Scene: {prompt}. Wide 16:9 composition, no text, no letters, no watermark."
-    client = genai.Client(api_key=api_key, http_options={"timeout": 90_000})
+    client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
 
     for candidate_model in (image_model, "gemini-3.1-flash-lite-image"):
         def _invoke_img(m: str = candidate_model):

@@ -13,14 +13,14 @@ LogFn = Callable[[str], None]
 ProgressFn = Callable[[int, str], None]
 
 
-def _call_interaction_with_retry(
+def _call_interaction_with_retry_ex(
     client: genai.Client,
     model: str,
     prompt: str,
     temperature: float = 0.85,
     timeout_sec: float = 35.0,
     log: LogFn | None = None,
-) -> str:
+) -> tuple[str, str]:
     """Call Gemini Interactions API with a hard thread timeout and automatic model fallback."""
     fallback_chain = [model]
     for alt in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
@@ -29,7 +29,6 @@ def _call_interaction_with_retry(
 
     last_err: Exception | None = None
     for candidate in fallback_chain:
-        # Give primary model 25s when falling back to fast model; 50s for fast model
         budget = 25.0 if candidate.startswith("gemini-4") else max(timeout_sec, 50.0)
         gen_cfg: dict[str, Any] = {"temperature": temperature}
         if candidate.startswith("gemini-4"):
@@ -52,7 +51,7 @@ def _call_interaction_with_retry(
             if text.strip():
                 if candidate != model and log:
                     log(f"Using {candidate} (fast fallback succeeded).")
-                return text
+                return text, candidate
             raise RuntimeError("Empty response from Gemini API.")
         except FutureTimeout:
             pool.shutdown(wait=False, cancel_futures=True)
@@ -332,9 +331,17 @@ Return ONLY valid JSON with this exact schema:
   ]
 }}
 """
-    outline_text = _call_interaction_with_retry(
-        client, text_model, outline_prompt, temperature=0.88, log=log
-    )
+    # Remember working fast model across segments so we don't re-wait 25s per segment if primary is 503
+    active_model_holder = [text_model]
+
+    def _call_smart(prompt_str: str, temp: float = 0.85) -> str:
+        res_text, used_model = _call_interaction_with_retry_ex(
+            client, active_model_holder[0], prompt_str, temperature=temp, log=log
+        )
+        active_model_holder[0] = used_model
+        return res_text
+
+    outline_text = _call_smart(outline_prompt, temp=0.88)
     outline = _extract_json(outline_text)
     segment_outlines = outline.get("segment_outlines", [])
 
@@ -394,8 +401,8 @@ Requirements:
 - Use warm, simple, clear Slow English suitable for Text-to-Speech (no stage directions like [laughs] or *smiles*, no markdown, only natural spoken words and punctuation).
 - For each scene, include:
   - `image_prompt`: vivid 3D Pixar-style movie still matching "{art_style}" with exact character expressions, clothing, and everyday background. Never include text/letters in the image prompt.
-  - `setting`: one of `"meadow"`, `"forest"`, `"rainbow_garden"`, `"playroom"`, `"starry_night"`
-  - `characters`: array of 1 to 3 from `["bear", "bunny", "squirrel", "duck", "fox", "owl"]`
+  - `setting`: one of `"living_room"`, `"kitchen"`, `"park"`, `"car_ride"`, `"library"`, `"playroom"`, `"meadow"`, `"rainbow_garden"`, `"starry_night"`
+  - `characters`: array of 1 to 3 from `["leo", "lola", "dad", "mom", "bear", "bunny", "squirrel", "duck", "fox", "owl"]` (prefer `"leo"`, `"lola"`, `"dad"`, `"mom"` for family stories!)
   - `prop`: one of `"acorn"`, `"apple"`, `"heart"`, `"music_notes"`, `"sparkles"`
   - `highlight_text`: short 2-4 word toddler caption banner (e.g. `"WAIT YOUR TURN!"`, `"BUCKLE UP!"`)
 
@@ -404,8 +411,8 @@ Return ONLY valid JSON:
   "scenes": [
     {{
       "narration": "Spoken narration for this scene...",
-      "setting": "playroom",
-      "characters": ["bear", "bunny"],
+      "setting": "living_room",
+      "characters": ["dad", "leo", "lola"],
       "prop": "heart",
       "highlight_text": "BE KIND!",
       "image_prompt": "Detailed 3D Pixar-style visual illustration prompt..."
@@ -413,9 +420,7 @@ Return ONLY valid JSON:
   ]
 }}
 """
-        seg_text = _call_interaction_with_retry(
-            client, text_model, seg_prompt, temperature=0.82, log=log
-        )
+        seg_text = _call_smart(seg_prompt, temp=0.82)
         seg_data = _extract_json(seg_text)
         scenes = seg_data.get("scenes", [])
         if not scenes:
