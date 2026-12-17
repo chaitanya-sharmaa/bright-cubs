@@ -17,32 +17,42 @@ def _call_interaction_with_retry(
     model: str,
     prompt: str,
     temperature: float = 0.85,
-    retries: int = 2,
+    retries: int = 1,
     log: LogFn | None = None,
 ) -> str:
-    """Call Gemini Interactions API with low thinking + retries so a call never hangs."""
+    """Call Gemini Interactions API with automatic fallback across models if one hits 503/high demand."""
+    fallback_chain = [model]
+    for alt in ("gemini-4-neon", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
+        if alt not in fallback_chain:
+            fallback_chain.append(alt)
+
     last_err: Exception | None = None
-    for attempt in range(retries + 1):
-        try:
-            resp = client.interactions.create(
-                model=model,
-                input=prompt,
-                generation_config={
-                    "temperature": temperature,
-                    "thinking_level": "low",
-                },
-            )
-            text = getattr(resp, "output_text", None) or ""
-            if text.strip():
-                return text
-            raise RuntimeError("Empty response from Gemini API.")
-        except Exception as exc:
-            last_err = exc
-            if attempt < retries:
-                if log:
-                    log(f"Gemini call retry {attempt + 1}/{retries} after error: {exc}")
-                time.sleep(2.5)
-    raise RuntimeError(f"Gemini script generation failed after retries: {last_err}")
+    for candidate in fallback_chain:
+        for attempt in range(retries + 1):
+            try:
+                gen_cfg: dict[str, Any] = {"temperature": temperature}
+                if candidate.startswith("gemini-4"):
+                    gen_cfg["thinking_level"] = "low"
+                resp = client.interactions.create(
+                    model=candidate,
+                    input=prompt,
+                    generation_config=gen_cfg,
+                )
+                text = getattr(resp, "output_text", None) or ""
+                if text.strip():
+                    if candidate != model and log:
+                        log(f"Switched to {candidate} (fallback succeeded).")
+                    return text
+                raise RuntimeError("Empty response from Gemini API.")
+            except Exception as exc:
+                last_err = exc
+                if attempt < retries:
+                    if log:
+                        log(f"{candidate} retry {attempt + 1}/{retries} after error: {exc}")
+                    time.sleep(2.0)
+                elif log:
+                    log(f"{candidate} unavailable ({exc}); trying next fallback model...")
+    raise RuntimeError(f"Gemini script generation failed across all fallback models: {last_err}")
 
 
 def _extract_json(text: str) -> Any:
