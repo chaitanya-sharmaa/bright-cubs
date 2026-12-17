@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import math
 import textwrap
@@ -8,7 +9,6 @@ from pathlib import Path
 from typing import Any, Callable
 
 from google import genai
-from google.genai import types
 from PIL import Image, ImageDraw, ImageFont
 
 LogFn = Callable[[str], None]
@@ -152,57 +152,37 @@ def generate_scene_image(
     """Generate a vibrant 16:9 storybook illustration via Gemini/Imagen with graceful fallback."""
     api_key = str(settings.get("gemini_api_key", "") or "").strip()
     art_style = str(settings.get("art_style", ""))
-    image_model = str(settings.get("gemini_image_model", "imagen-3.0-generate-002"))
+    image_model = str(settings.get("gemini_image_model", "gemini-nano-banana-2.1"))
+    if image_model.startswith(("imagen-", "gemini-2.5", "gemini-2.0")):
+        image_model = "gemini-nano-banana-2.1"
 
     if not api_key:
         return create_storybook_fallback_image(prompt, out_path, accent_hex=accent_hex)
 
     full_prompt = f"{art_style}. Scene: {prompt}. Wide 16:9 composition, no text, no letters, no watermark."
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(api_key=api_key, http_options={"timeout": 180_000})
 
-    # 1) Try Imagen API
-    try:
-        resp = client.models.generate_images(
-            model=image_model,
-            prompt=full_prompt,
-            config=types.GenerateImagesConfig(
-                number_of_images=1,
-                aspect_ratio=aspect_ratio,
-                output_mime_type="image/jpeg",
-                person_generation="allow_all",
-            ),
-        )
-        if resp.generated_images:
-            img_bytes = resp.generated_images[0].image.image_bytes
-            img = Image.open(BytesIO(img_bytes)).convert("RGB").resize((1920, 1080), Image.Resampling.LANCZOS)
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            img.save(out_path, format="JPEG", quality=92)
-            return out_path
-    except Exception as exc:
-        if log:
-            log(f"Imagen ({image_model}) fallback triggered: {exc}")
-
-    # 2) Fallback to Gemini native image generation model
-    try:
-        resp = client.models.generate_content(
-            model="gemini-2.5-flash-image",
-            contents=full_prompt,
-            config=types.GenerateContentConfig(response_modalities=["IMAGE"]),
-        )
-        for cand in resp.candidates or []:
-            for part in cand.content.parts or []:
-                if getattr(part, "inline_data", None) and part.inline_data.data:
-                    img = (
-                        Image.open(BytesIO(part.inline_data.data))
-                        .convert("RGB")
-                        .resize((1920, 1080), Image.Resampling.LANCZOS)
-                    )
-                    out_path.parent.mkdir(parents=True, exist_ok=True)
-                    img.save(out_path, format="JPEG", quality=92)
-                    return out_path
-    except Exception as exc:
-        if log:
-            log(f"Gemini image fallback triggered, using storybook backdrop: {exc}")
+    for candidate_model in (image_model, "gemini-3.1-flash-lite-image"):
+        try:
+            interaction = client.interactions.create(
+                model=candidate_model,
+                input=full_prompt,
+                response_modalities=["image"],
+                response_format={"type": "image", "aspect_ratio": aspect_ratio},
+            )
+            if interaction.output_image and interaction.output_image.data:
+                img_bytes = base64.b64decode(interaction.output_image.data)
+                img = (
+                    Image.open(BytesIO(img_bytes))
+                    .convert("RGB")
+                    .resize((1920, 1080), Image.Resampling.LANCZOS)
+                )
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                img.save(out_path, format="JPEG", quality=92)
+                return out_path
+        except Exception as exc:
+            if log:
+                log(f"Image model {candidate_model} fallback triggered: {exc}")
 
     return create_storybook_fallback_image(prompt, out_path, accent_hex=accent_hex)
 

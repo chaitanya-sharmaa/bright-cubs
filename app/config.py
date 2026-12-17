@@ -23,8 +23,9 @@ class EnvSettings(BaseSettings):
     )
 
     gemini_api_key: str = ""
-    gemini_text_model: str = "gemini-2.5-flash"
-    gemini_image_model: str = "imagen-3.0-generate-002"
+    gemini_text_model: str = "gemini-4-hydrogen"
+    gemini_image_model: str = "gemini-nano-banana-2.1"
+    gemini_video_model: str = "gemini-omni-1.2-flash"
 
     channel_name: str = "Bright Cubs Learning"
     channel_url: str = "https://www.youtube.com/@Bright-Cubs-Learning"
@@ -58,6 +59,7 @@ DEFAULT_APP_SETTINGS: dict[str, object] = {
     "gemini_api_key": env_settings.gemini_api_key,
     "gemini_text_model": env_settings.gemini_text_model,
     "gemini_image_model": env_settings.gemini_image_model,
+    "gemini_video_model": env_settings.gemini_video_model,
     "channel_name": env_settings.channel_name,
     "channel_url": env_settings.channel_url,
     "voice": env_settings.default_voice,

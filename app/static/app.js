@@ -72,6 +72,7 @@ async function loadStatus() {
   // Populate settings inputs
   document.getElementById("setChannelName").value = s.channel_name || "";
   document.getElementById("setGeminiKey").value = s.gemini_api_key || "";
+  document.getElementById("setAnimationMode").value = s.animation_mode || "cartoon_2d";
   document.getElementById("setDuration").value = s.target_duration_minutes || 30;
   document.getElementById("setAgeGroup").value = s.age_group || "3-7 years";
   document.getElementById("setBgmVol").value = s.bgm_volume ?? 0.14;
@@ -270,6 +271,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       channel_name: document.getElementById("setChannelName").value.trim() || "Bright Cubs Learning",
       gemini_api_key: document.getElementById("setGeminiKey").value.trim(),
       voice: document.getElementById("setVoice").value,
+      animation_mode: document.getElementById("setAnimationMode").value,
       target_duration_minutes: Number(document.getElementById("setDuration").value) || 30,
       age_group: document.getElementById("setAgeGroup").value.trim() || "3-7 years",
       bgm_volume: Number(document.getElementById("setBgmVol").value) || 0.14,

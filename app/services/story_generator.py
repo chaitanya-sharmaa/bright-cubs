@@ -6,7 +6,6 @@ from datetime import datetime
 from typing import Any, Callable
 
 from google import genai
-from google.genai import types
 
 LogFn = Callable[[str], None]
 
@@ -213,7 +212,9 @@ def generate_episode_script(
     channel_name = str(settings.get("channel_name", "StoryBloom Kids"))
     age_group = str(settings.get("age_group", "3-7 years"))
     art_style = str(settings.get("art_style", "Vibrant children's storybook illustration"))
-    text_model = str(settings.get("gemini_text_model", "gemini-2.5-flash"))
+    text_model = str(settings.get("gemini_text_model", "gemini-4-hydrogen"))
+    if text_model.startswith(("gemini-2.5", "gemini-2.0", "gemini-1.5")):
+        text_model = "gemini-4-hydrogen"
 
     if not api_key:
         if log:
@@ -256,15 +257,12 @@ Return ONLY valid JSON with this exact schema:
   ]
 }}
 """
-    outline_resp = client.models.generate_content(
+    outline_resp = client.interactions.create(
         model=text_model,
-        contents=outline_prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.9,
-        ),
+        input=outline_prompt,
+        generation_config={"temperature": 0.9},
     )
-    outline = _extract_json(outline_resp.text or "{}")
+    outline = _extract_json(outline_resp.output_text or "{}")
     segment_outlines = outline.get("segment_outlines", [])
 
     # Step 2: Expand each segment into rich, scene-by-scene narration + image prompts
@@ -329,15 +327,12 @@ Return ONLY valid JSON:
   ]
 }}
 """
-        seg_resp = client.models.generate_content(
+        seg_resp = client.interactions.create(
             model=text_model,
-            contents=seg_prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                temperature=0.85,
-            ),
+            input=seg_prompt,
+            generation_config={"temperature": 0.85},
         )
-        seg_data = _extract_json(seg_resp.text or "{}")
+        seg_data = _extract_json(seg_resp.output_text or "{}")
         scenes = seg_data.get("scenes", [])
         if not scenes:
             scenes = [
